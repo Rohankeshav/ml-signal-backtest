@@ -1,0 +1,31 @@
+# Downloaded market data and other large local files (never committed).
+# Leading slash: only the repo-root data/ directory, not src/mlsignal/data/.
+/data/
+
+# Virtual environments
+.venv/
+venv/
+
+# Python caches and build output
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Experiment tracking output (MLflow, from M4)
+mlruns/
+mlartifacts/
+
+# Local secrets and editor/OS noise
+.env
+.idea/
+.vscode/
+.DS_Store
