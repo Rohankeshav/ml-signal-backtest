@@ -6,7 +6,11 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
+    "mlflow>=2.14",
+    "numpy>=1.26",
     "polars>=1.20,<2",
+    "scikit-learn>=1.4",
+    "torch>=2.16.0",
 ]
 
 [project.scripts]
@@ -14,6 +18,7 @@ mlsignal-download = "mlsignal.data.download:main"
 mlsignal-data-summary = "mlsignal.data.summary:main"
 mlsignal-features = "mlsignal.features.cli:main"
 mlsignal-labels = "mlsignal.labels_cli:main"
+mlsignal-train = "mlsignal.train:main"
 
 [dependency-groups]
 dev = [
@@ -24,6 +29,13 @@ dev = [
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+# Only torch comes from this index. Without explicit, uv treats it as a default
+# index and can downgrade unrelated packages such as requests and certifi.
+explicit = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mlsignal"]
@@ -39,3 +51,6 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }

@@ -18,8 +18,8 @@ committed.
 |---|---|
 | M1 | Repo skeleton, pinned download, typed loader with book/trade validation |
 | M2 | One-second features: imbalance, spread, returns, volatility, trade flow |
-| **M3** | 10-second direction labels and leakage checks |
-| M4 | Logistic regression and a small PyTorch model, tracked in MLflow |
+| M3 | 10-second direction labels and leakage checks |
+| **M4** | Logistic regression and a small PyTorch model, tracked in MLflow |
 | M5 | Walk-forward cross-validation |
 | M6 | Backtester with costs and slippage |
 | M7 | Runtime comparison, README results, walkthroughs |
@@ -53,6 +53,7 @@ uv run mlsignal-download --days 2024-03-01
 uv run mlsignal-data-summary --days 2024-03-01
 uv run mlsignal-features --days 2024-03-01
 uv run mlsignal-labels --days 2024-03-01
+uv run mlsignal-train
 ```
 
 Load a day in Python:
@@ -68,7 +69,8 @@ trades = load_trades(dt.date(2024, 3, 1))
 `load_*` re-checks the file's SHA-256 before parsing, then rejects a file that fails a book or
 trade invariant. Features in M2 read these frames. The feature definitions are in
 [docs/WALKTHROUGH_M2.md](docs/WALKTHROUGH_M2.md). Labels and the leakage checks are in
-[docs/WALKTHROUGH_M3.md](docs/WALKTHROUGH_M3.md).
+[docs/WALKTHROUGH_M3.md](docs/WALKTHROUGH_M3.md). The development-split models are in
+[docs/WALKTHROUGH_M4.md](docs/WALKTHROUGH_M4.md). M4 scores are not the walk-forward result.
 
 ## Layout
 
