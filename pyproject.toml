@@ -12,6 +12,7 @@ dependencies = [
 [project.scripts]
 mlsignal-download = "mlsignal.data.download:main"
 mlsignal-data-summary = "mlsignal.data.summary:main"
+mlsignal-features = "mlsignal.features.cli:main"
 
 [dependency-groups]
 dev = [

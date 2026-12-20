@@ -16,8 +16,8 @@ committed.
 
 | | Scope |
 |---|---|
-| **M1** | Repo skeleton, pinned download, typed loader with book/trade validation |
-| M2 | Features: imbalance, spread, returns, volatility |
+| M1 | Repo skeleton, pinned download, typed loader with book/trade validation |
+| **M2** | One-second features: imbalance, spread, returns, volatility, trade flow |
 | M3 | Labels and leakage checks |
 | M4 | Logistic regression and a small PyTorch model, tracked in MLflow |
 | M5 | Walk-forward cross-validation |
@@ -51,6 +51,7 @@ uv run pytest && uv run ruff check . && uv run ruff format --check .
 # One day, about 68 MB. Omit --days to fetch all 12 days (about 770 MB) into data/ (git-ignored).
 uv run mlsignal-download --days 2024-03-01
 uv run mlsignal-data-summary --days 2024-03-01
+uv run mlsignal-features --days 2024-03-01
 ```
 
 Load a day in Python:
@@ -64,7 +65,8 @@ trades = load_trades(dt.date(2024, 3, 1))
 ```
 
 `load_*` re-checks the file's SHA-256 before parsing, then rejects a file that fails a book or
-trade invariant. Features in M2 read these frames.
+trade invariant. Features in M2 read these frames. The feature definitions are in
+[docs/WALKTHROUGH_M2.md](docs/WALKTHROUGH_M2.md).
 
 ## Layout
 
@@ -73,6 +75,7 @@ src/mlsignal/data/manifest.py   pinned days, URLs, sizes, SHA-256 hashes, datase
 src/mlsignal/data/download.py   fetch, hash while streaming, refuse a mismatch
 src/mlsignal/data/loader.py     parse Tardis CSV into typed Polars frames and validate them
 src/mlsignal/data/summary.py    measured facts per day (the table's source)
+src/mlsignal/features/          one-second grid, book features, trade features
 tests/fixtures/                 five book rows and five trades, in the Tardis column layout
 .github/workflows/ci.yml        ruff + pytest; CI does not download the market data
 ```
