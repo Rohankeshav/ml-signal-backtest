@@ -41,10 +41,7 @@ class PinnedFile:
     @property
     def url(self) -> str:
         # e.g. https://datasets.tardis.dev/v1/binance-futures/trades/2024/03/01/ETHUSDT.csv.gz
-        return (
-            f"{SOURCE_URL}/{EXCHANGE}/{self.data_type}/"
-            f"{self.day:%Y/%m/%d}/{SYMBOL}.csv.gz"
-        )
+        return f"{SOURCE_URL}/{EXCHANGE}/{self.data_type}/{self.day:%Y/%m/%d}/{SYMBOL}.csv.gz"
 
     @property
     def relative_path(self) -> str:
