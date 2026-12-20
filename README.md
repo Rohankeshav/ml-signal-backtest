@@ -20,8 +20,8 @@ committed.
 | M2 | One-second features: imbalance, spread, returns, volatility, trade flow |
 | M3 | 10-second direction labels and leakage checks |
 | M4 | Logistic regression and a small PyTorch model, tracked in MLflow |
-| **M5** | Walk-forward accuracy and AUC |
-| M6 | Backtester with costs and slippage |
+| M5 | Walk-forward accuracy and AUC |
+| **M6** | Backtest with taker fees and bid/ask fills |
 | M7 | Runtime comparison, README results, walkthroughs |
 
 ## Data facts (measured after download, M1)
@@ -55,6 +55,7 @@ uv run mlsignal-features --days 2024-03-01
 uv run mlsignal-labels --days 2024-03-01
 uv run mlsignal-train
 uv run mlsignal-walkforward
+uv run mlsignal-backtest
 ```
 
 Load a day in Python:
@@ -72,7 +73,9 @@ trade invariant. Features in M2 read these frames. The feature definitions are i
 [docs/WALKTHROUGH_M2.md](docs/WALKTHROUGH_M2.md). Labels and the leakage checks are in
 [docs/WALKTHROUGH_M3.md](docs/WALKTHROUGH_M3.md). The development-split models are in
 [docs/WALKTHROUGH_M4.md](docs/WALKTHROUGH_M4.md). M4 scores are not the walk-forward result.
-Walk-forward scores are in [docs/WALKTHROUGH_M5.md](docs/WALKTHROUGH_M5.md).
+Walk-forward scores are in [docs/WALKTHROUGH_M5.md](docs/WALKTHROUGH_M5.md). The costed
+backtest is in [docs/WALKTHROUGH_M6.md](docs/WALKTHROUGH_M6.md). Under those costs both
+models lose money.
 
 ## Layout
 
