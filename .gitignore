@@ -23,6 +23,7 @@ htmlcov/
 # Experiment tracking output (MLflow, from M4)
 mlruns/
 mlartifacts/
+mlflow.db
 
 # Local secrets and editor/OS noise
 .env
