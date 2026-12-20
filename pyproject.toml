@@ -20,6 +20,7 @@ mlsignal-features = "mlsignal.features.cli:main"
 mlsignal-labels = "mlsignal.labels_cli:main"
 mlsignal-train = "mlsignal.train:main"
 mlsignal-walkforward = "mlsignal.walkforward:main"
+mlsignal-backtest = "mlsignal.backtest:main"
 
 [dependency-groups]
 dev = [
