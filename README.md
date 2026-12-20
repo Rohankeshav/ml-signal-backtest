@@ -1,46 +1,42 @@
 # ml-signal-backtest
 
-Order-book ML signal research with an **honest** walk-forward backtest: features from the book
-and the trade tape, a short-horizon direction model, and a backtest that charges transaction
-costs. A result of "no edge after costs" is a valid outcome and will be reported as one.
+Order-book direction research with a walk-forward backtest. The models beat a majority-class
+baseline on accuracy. **After a taker fee and a bid/ask fill, both models lose money.** That
+is the result.
 
-P3 and P4 are not available yet, so M1 uses a free public source instead of a LOBSTER sample.
-LOBSTER's site now puts its samples behind a request form, which is not scriptable. The data
-here is [Tardis.dev](https://docs.tardis.dev/downloadable-csv-files) CSV exports of Binance
-USD-M futures **ETHUSDT**: the top 5 book levels and every trade, for the 1st of each month in
-2024 (12 days, about 770 MB compressed). Tardis publishes those days with no API key. Every
-file is pinned by size and SHA-256 in `src/mlsignal/data/manifest.py`. The files are not
-committed.
+P3 and P4 were not available, and LOBSTER's samples are behind a request form, so the data is
+[Tardis.dev](https://docs.tardis.dev/downloadable-csv-files) CSV exports of Binance USD-M
+futures ETHUSDT: top-5 book snapshots and trades for the 1st of each month in 2024. Tardis
+publishes those days with no API key. Each file is pinned by size and SHA-256. The files are
+not committed. This is a crypto perpetual, not a LOBSTER equity sample.
 
-## Status
+## Results
 
-| | Scope |
-|---|---|
-| M1 | Repo skeleton, pinned download, typed loader with book/trade validation |
-| M2 | One-second features: imbalance, spread, returns, volatility, trade flow |
-| M3 | 10-second direction labels and leakage checks |
-| M4 | Logistic regression and a small PyTorch model, tracked in MLflow |
-| M5 | Walk-forward accuracy and AUC |
-| **M6** | Backtest with taker fees and bid/ask fills |
-| M7 | Runtime comparison, README results, walkthroughs |
+Walk-forward: each test day is scored by models trained only on earlier pinned days. 11 test
+days, 949,939 seconds.
 
-## Data facts (measured after download, M1)
+| Model | Accuracy | Macro AUC |
+|---|---:|---:|
+| Majority class | 0.4475866345102159 | |
+| Logistic regression | 0.520575531692035 | 0.6531059662462868 |
+| MLP | 0.5256905969751742 | 0.665393689470024 |
 
-These numbers come from `uv run mlsignal-data-summary` on the 12 pinned days. They describe
-the raw feed. They are not model results.
+Backtest of 1 ETH. A decision fills on the next second. Buys pay the ask, sells receive the
+bid, and each fill pays the Binance USD-M regular-user taker fee of 0.0500%
+([fee schedule](https://www.binance.com/en/fee/futureFee)).
 
-- 16,333,015 book snapshots and 42,687,513 trades.
-- Median best-level spread is 0.01 USDT on every day, about 0.03–0.04 basis points of mid.
-  The spread equals that minimum on 98.21%–99.86% of snapshots.
-- Aggressor buys are 49.11%–50.53% of trades.
-- Tardis receive time minus exchange time has a daily median of 2.81–9.77 ms.
-- The longest gap between consecutive book snapshots on a day is 5.798 s.
-- Trade ids skip 19,252 values across 3,768 gaps. The loader keeps those rows and the summary
-  counts the gaps. Duplicate ids are rejected.
-- Every file passed the loader checks: no nulls, timestamps never go backwards, the book is
-  never crossed or locked, and price levels are strictly ordered.
+| Model | Costed PnL (USDT) | Fees (USDT) | Zero-cost PnL (USDT) |
+|---|---:|---:|---:|
+| Logistic | -689536.2559050045 | 702954.4259049987 | 15924.190000000068 |
+| MLP | -716072.0101600062 | 731001.3501599982 | 17498.620000000017 |
 
-First and last mid-prices of each day ranged from 2281.995 to 3817.495 USDT.
+The zero-cost column fills at the mid and charges no fee. It is not a tradable result. The
+costed loss is the fee bill. Sharpe, drawdown, and turnover are in
+[docs/WALKTHROUGH_M6.md](docs/WALKTHROUGH_M6.md).
+
+On the same 11 days, the vectorized backtest matched the loop PnL within
+2.0954757928848267e-09 USDT. Median runtime over three runs was 0.42619397199996456 s
+vectorized and 2.808020954999847 s for the loop.
 
 ## Quick start
 
@@ -48,56 +44,47 @@ First and last mid-prices of each day ranged from 2281.995 to 3817.495 USDT.
 uv sync
 uv run pytest && uv run ruff check . && uv run ruff format --check .
 
-# One day, about 68 MB. Omit --days to fetch all 12 days (about 770 MB) into data/ (git-ignored).
-uv run mlsignal-download --days 2024-03-01
-uv run mlsignal-data-summary --days 2024-03-01
+uv run mlsignal-download                 # 12 days, about 770 MB, into data/ (git-ignored)
+uv run mlsignal-data-summary
 uv run mlsignal-features --days 2024-03-01
 uv run mlsignal-labels --days 2024-03-01
-uv run mlsignal-train
-uv run mlsignal-walkforward
+uv run mlsignal-train                    # development split, logged to mlflow.db
+uv run mlsignal-walkforward              # writes data/oos/
 uv run mlsignal-backtest
+uv run mlsignal-benchmark
 ```
 
-Load a day in Python:
+## Milestones
 
-```python
-import datetime as dt
-from mlsignal.data import load_book, load_trades
+| | Scope | Walkthrough |
+|---|---|---|
+| M1 | Skeleton, pinned download, validated loader | [M1](docs/WALKTHROUGH_M1.md) |
+| M2 | One-second book and trade features | [M2](docs/WALKTHROUGH_M2.md) |
+| M3 | 10-second labels and leakage checks | [M3](docs/WALKTHROUGH_M3.md) |
+| M4 | Logistic regression and MLP, tracked in MLflow | [M4](docs/WALKTHROUGH_M4.md) |
+| M5 | Walk-forward accuracy and AUC | [M5](docs/WALKTHROUGH_M5.md) |
+| M6 | Backtest with fees and bid/ask fills | [M6](docs/WALKTHROUGH_M6.md) |
+| M7 | Loop vs vectorized runtime, reported results | [M7](docs/WALKTHROUGH_M7.md) |
 
-book = load_book(dt.date(2024, 3, 1))
-trades = load_trades(dt.date(2024, 3, 1))
-```
-
-`load_*` re-checks the file's SHA-256 before parsing, then rejects a file that fails a book or
-trade invariant. Features in M2 read these frames. The feature definitions are in
-[docs/WALKTHROUGH_M2.md](docs/WALKTHROUGH_M2.md). Labels and the leakage checks are in
-[docs/WALKTHROUGH_M3.md](docs/WALKTHROUGH_M3.md). The development-split models are in
-[docs/WALKTHROUGH_M4.md](docs/WALKTHROUGH_M4.md). M4 scores are not the walk-forward result.
-Walk-forward scores are in [docs/WALKTHROUGH_M5.md](docs/WALKTHROUGH_M5.md). The costed
-backtest is in [docs/WALKTHROUGH_M6.md](docs/WALKTHROUGH_M6.md). Under those costs both
-models lose money.
+Interview notes and resume bullets are in [docs/INTERVIEW_PREP.md](docs/INTERVIEW_PREP.md).
 
 ## Layout
 
 ```
-src/mlsignal/data/manifest.py   pinned days, URLs, sizes, SHA-256 hashes, dataset version
-src/mlsignal/data/download.py   fetch, hash while streaming, refuse a mismatch
-src/mlsignal/data/loader.py     parse Tardis CSV into typed Polars frames and validate them
-src/mlsignal/data/summary.py    measured facts per day (the table's source)
-src/mlsignal/features/          one-second grid, book features, trade features
-tests/fixtures/                 five book rows and five trades, in the Tardis column layout
-.github/workflows/ci.yml        ruff + pytest; CI does not download the market data
+src/mlsignal/data/         pinned Tardis download and validated loader
+src/mlsignal/features/     one-second features, using only data already received
+src/mlsignal/labels.py     10-second direction label and leakage checks
+src/mlsignal/models.py     logistic regression and a 32-unit MLP
+src/mlsignal/walkforward.py
+src/mlsignal/backtest.py   loop and vectorized backtests
+tests/                     fixtures and unit tests; CI does not download the market data
 ```
 
-## Design choices so far
+## Data notes
 
-- **Receive time is kept beside exchange time.** A feature may only use information that had
-  arrived. Later milestones order events by `ts_local`.
-- **Prices stay `float64`.** These are model inputs, not cash balances that must add exactly.
-  Cash accounting in the backtester can use a different type if M6 needs it.
-- **Polars, not pandas.** One day is about 1.4 million book rows and 4 million trades. Polars
-  reads a day in a couple of seconds and keeps the column types explicit.
-- **Pin by hash.** Tardis URLs redirect to signed storage links, so there is no commit to pin.
-  A second download of the 2024-01-01 trades file matched the first SHA-256.
+- 16,333,015 book snapshots and 42,687,513 trades across the 12 days.
+- Median spread is 0.01 USDT on every day.
+- Features and labels are built on `ts_local`, the time Tardis received the message.
+- Trade-id gaps are counted, not dropped. The 12 days skip 19,252 trade ids.
 
 Code is MIT. The market data belongs to its publishers and is downloaded, not stored here.

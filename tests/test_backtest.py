@@ -3,7 +3,13 @@ import datetime as dt
 import polars as pl
 import pytest
 
-from mlsignal.backtest import TAKER_FEE, backtest_day, summarize, target_position
+from mlsignal.backtest import (
+    TAKER_FEE,
+    backtest_day,
+    backtest_day_vectorized,
+    summarize,
+    target_position,
+)
 
 
 def _ts(second: int) -> dt.datetime:
@@ -81,6 +87,17 @@ def test_fill_uses_the_next_quote_not_the_decision_quote():
     expected_fees = TAKER_FEE * 110.02 + TAKER_FEE * 110.0
     assert day["fees_paid"] == pytest.approx(expected_fees)
     assert day["pnl"] == pytest.approx((110.0 - 110.02) - expected_fees)
+
+
+def test_vectorized_backtest_matches_the_loop():
+    frame = _day(["up", "down", "flat", "up", "flat"])
+    for costed in (True, False):
+        loop = backtest_day(frame, "logistic", costed=costed)
+        vector = backtest_day_vectorized(frame, "logistic", costed=costed)
+        assert vector["pnl"] == pytest.approx(loop["pnl"])
+        assert vector["fees_paid"] == pytest.approx(loop["fees_paid"])
+        assert vector["traded_notional"] == pytest.approx(loop["traded_notional"])
+        assert vector["equity"] == pytest.approx(loop["equity"])
 
 
 def test_summarize_drawdown_and_turnover():

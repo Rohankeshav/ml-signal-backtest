@@ -27,6 +27,7 @@ import json
 import math
 from pathlib import Path
 
+import numpy as np
 import polars as pl
 
 # Binance USD-M futures, regular user, taker. https://www.binance.com/en/fee/futureFee
@@ -107,6 +108,63 @@ def backtest_day(frame: pl.DataFrame, model: str, costed: bool = True) -> dict:
         "fees_paid": fees_paid,
         "traded_notional": traded_notional,
         "start_mid": rows[0]["mid"],
+    }
+
+
+def _targets(frame: pl.DataFrame, model: str) -> np.ndarray:
+    """Same rule as `target_position`: a tie that includes flat is flat, otherwise down beats up."""
+    proba = frame.select(f"{model}_p_down", f"{model}_p_flat", f"{model}_p_up").to_numpy()
+    down, flat, up = proba[:, 0], proba[:, 1], proba[:, 2]
+    return np.where(flat >= down, np.where(flat >= up, 0, 1), np.where(down >= up, -1, 1))
+
+
+def backtest_day_vectorized(frame: pl.DataFrame, model: str, costed: bool = True) -> dict:
+    """Same fills as `backtest_day`, with the cash and mark steps done on arrays."""
+    frame = frame.sort("decision_ts")
+    n = frame.height
+    if n < 2:
+        raise ValueError("a backtest day needs at least two rows")
+    bid = frame.get_column("bid_price_1").to_numpy()
+    ask = frame.get_column("ask_price_1").to_numpy()
+    mid = frame.get_column("mid").to_numpy()
+    decision = _targets(frame, model)
+
+    # positions[k] is the position after event k.
+    # Event 0 is the starting flat. Events 1..n-1 fill the decision from the previous row.
+    # Event n flattens on the last quote.
+    positions = np.zeros(n + 1, dtype=np.int64)
+    positions[1:n] = decision[: n - 1]
+    positions[n] = 0
+
+    # Quote index for each event: event 0 is unused, event k for k=1..n-1 uses row k,
+    # and the flatten uses the last row.
+    quote_index = np.minimum(np.arange(n + 1), n - 1)
+    bid_e = bid[quote_index]
+    ask_e = ask[quote_index]
+    mid_e = mid[quote_index]
+
+    delta = np.diff(positions, prepend=0)
+    if costed:
+        price = np.where(delta > 0, ask_e, np.where(delta < 0, bid_e, mid_e))
+        fee_rate = TAKER_FEE
+    else:
+        price = mid_e
+        fee_rate = 0.0
+    traded = np.abs(delta) * price
+    fees = traded * fee_rate
+    cash = np.cumsum(-delta * price - fees)
+    if costed:
+        exit_price = np.where(positions > 0, bid_e, np.where(positions < 0, ask_e, mid_e))
+    else:
+        exit_price = mid_e
+    equity = cash + positions * exit_price
+    equity[0] = 0.0
+    return {
+        "equity": equity.tolist(),
+        "pnl": float(equity[-1]),
+        "fees_paid": float(fees.sum()),
+        "traded_notional": float(traded.sum()),
+        "start_mid": float(mid[0]),
     }
 
 
